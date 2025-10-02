@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Trading Platform</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .trading-form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .radio-group {
+            display: flex;
+            gap: 20px;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>High-stakes stock trading from the Web Programming Lab!</h1>
+    
+    <div class="trading-form">
+        <h2>Place Order</h2>
+        <form id="tradeForm">
+            <div class="form-group">
+                <label for="stockSymbol">Company</label>
+                <input type="text" id="stockSymbol" name="stock_symbol" maxlength="8" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="shares">Shares</label>
+                <input type="number" id="shares" name="shares" min="1" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Action</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="buy" name="action" value="buy" checked>
+                        <label for="buy" style="display: inline; margin-left: 5px;">Buy</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="sell" name="action" value="sell">
+                        <label for="sell" style="display: inline; margin-left: 5px;">Sell</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit">Place Order</button>
+            <div id="error" class="error"></div>
+        </form>
+    </div>
+    
+    <h2>Trade History</h2>
+    <div id="tradesTable">
+        <table>
+            <thead>
+                <tr>
+                    <th>Company</th>
+                    <th>Shares</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="tradesList">
+                <!-- Trades will be inserted here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load existing trades when page loads
+            loadTrades();
+            
+            // Handle form submission
+            document.getElementById('tradeForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const xhr = new XMLHttpRequest();
+                
+                xhr.open('POST', '/api/trades', true);
+                xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        // Clear form and error message
+                        document.getElementById('tradeForm').reset();
+                        document.getElementById('error').textContent = '';
+                        // Reload trades to show the new one
+                        loadTrades();
+                    } else {
+                        document.getElementById('error').textContent = 'Error: ' + xhr.responseText;
+                    }
+                };
+                
+                xhr.onerror = function() {
+                    document.getElementById('error').textContent = 'Request failed. Please try again.';
+                };
+                
+                // Convert form data to URL-encoded string
+                const urlEncodedData = new URLSearchParams(formData).toString();
+                xhr.send(urlEncodedData);
+            });
+            
+            // Function to load and display trades
+            function loadTrades() {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', '/api/trades', true);
+                xhr.setRequestHeader('Accept', 'application/json');
+                
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        const trades = JSON.parse(xhr.responseText);
+                        const tbody = document.getElementById('tradesList');
+                        tbody.innerHTML = ''; // Clear existing rows
+                        
+                        trades.forEach(trade => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${trade.stockSymbol}</td>
+                                <td>${trade.shares}</td>
+                                <td>${trade.action.toUpperCase()}</td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+                    }
+                };
+                
+                xhr.send();
+            }
+        });
+    </script>
+</body>
+</html>
